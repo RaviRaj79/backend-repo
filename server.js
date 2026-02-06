@@ -1,7 +1,7 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-const dotenv = require('dotenv');
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const dotenv = require("dotenv");
 
 dotenv.config();
 
@@ -9,27 +9,43 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// MongoDB Connection
-mongoose.connect(process.env.MONGO_URI)
+// 🔹 Root route
+app.get("/", (req, res) => {
+  res.send("Backend is running 🚀");
+});
+
+// 🔹 MongoDB Connection
+mongoose
+  .connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB Connected"))
-  .catch(err => console.log("Mongo error:", err));
+  .catch((err) => console.log("Mongo error:", err));
 
-
-// Contact Schema
+// 🔹 Contact Schema
 const contactSchema = new mongoose.Schema({
   name: String,
   email: String,
   message: String,
 });
 
-const Contact = mongoose.model('Contact', contactSchema);
+const Contact = mongoose.model("Contact", contactSchema);
 
-// API Route for Contact Form
-app.post('/api/contact', async (req, res) => {
-  const { name, email, message } = req.body;
-  const newContact = new Contact({ name, email, message });
-  await newContact.save();
-  res.status(200).send('Message sent successfully');
+// 🔹 Contact API
+app.post("/api/contact", async (req, res) => {
+  try {
+    const { name, email, message } = req.body;
+
+    if (!name || !email || !message) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    const newContact = new Contact({ name, email, message });
+    await newContact.save();
+
+    res.status(200).json({ message: "Message sent successfully" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
+  }
 });
 
 const PORT = process.env.PORT || 5000;
